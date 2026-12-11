@@ -19,14 +19,14 @@ public class Controller {
     }
 
     public void allStep() throws MyException {
-        PrgState prg = repo.getCrtPrg();
-        repo.logPrgStateExec();
+        PrgState prg = repo.getPrgList().getFirst();     // still one thread: A5's scheduler replaces this
+        repo.logPrgStateExec(prg);
         display(prg);
         while (!prg.getExeStack().isEmpty()) {
             oneStep(prg);
-            repo.logPrgStateExec();
+            repo.logPrgStateExec(prg);
             collectGarbage(prg);
-            repo.logPrgStateExec();
+            repo.logPrgStateExec(prg);
             display(prg);
         }
     }
