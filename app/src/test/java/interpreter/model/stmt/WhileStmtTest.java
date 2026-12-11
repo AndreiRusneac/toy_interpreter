@@ -34,7 +34,7 @@ class WhileStmtTest {
         return new VarExp("v");
     }
 
-    private PrgState runCountdown(int start) throws MyException {
+    private PrgState runCountdown(int start) throws Exception {
         IStmt body = new CompStmt(new PrintStmt(v()),
                 new AssignStmt("v", new ArithExp(ArithOp.SUB, v(), num(1))));
         IStmt program = new CompStmt(new VarDeclStmt("v", new IntType()),
@@ -46,14 +46,14 @@ class WhileStmtTest {
     }
 
 
-    private PrgState emptyState() throws MyException {
+    private PrgState emptyState() throws Exception {
         PrgState state = PrgState.of(new NopStmt());
         state.getExeStack().pop();
         return state;
     }
 
     @Test
-    void trueConditionPushesTheLoopAndThenTheBody() throws MyException {
+    void trueConditionPushesTheLoopAndThenTheBody() throws Exception {
         IStmt body = new PrintStmt(num(1));
         var loop = new WhileStmt(new ValueExp(new BoolValue(true)), body);
         PrgState state = emptyState();
@@ -66,7 +66,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void falseConditionPushesNothing() throws MyException {
+    void falseConditionPushesNothing() throws Exception {
         var loop = new WhileStmt(new ValueExp(new BoolValue(false)), new PrintStmt(num(1)));
         PrgState state = emptyState();
 
@@ -77,7 +77,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void aNonBooleanConditionThrows() throws MyException {
+    void aNonBooleanConditionThrows() throws Exception {
         var loop = new WhileStmt(num(1), new NopStmt());
         PrgState state = emptyState();
         var ex = assertThrows(StatementException.class, () -> loop.execute(state));
@@ -86,40 +86,40 @@ class WhileStmtTest {
     }
 
     @Test
-    void anErrorInTheConditionIsPropagated() throws MyException {
+    void anErrorInTheConditionIsPropagated() throws Exception {
         var loop = new WhileStmt(new RelationalExp(RelOp.GT, new VarExp("nope"), num(0)), new NopStmt());
         PrgState state = emptyState();
         assertThrows(MyException.class, () -> loop.execute(state));
     }
 
     @Test
-    void aLoopThatRunsZeroTimes() throws MyException {
+    void aLoopThatRunsZeroTimes() throws Exception {
         PrgState state = runCountdown(0);
         assertEquals(0, state.getOut().size());
         assertEquals(new IntValue(0), state.getSymTable().lookup("v"));
     }
 
     @Test
-    void aLoopThatRunsOnce() throws MyException {
+    void aLoopThatRunsOnce() throws Exception {
         PrgState state = runCountdown(1);
         assertEquals("{1}", state.getOut().toString());
         assertEquals(new IntValue(0), state.getSymTable().lookup("v"));
     }
 
     @Test
-    void aLoopThatRunsSeveralTimes() throws MyException {
+    void aLoopThatRunsSeveralTimes() throws Exception {
         PrgState state = runCountdown(4);
         assertEquals("{4, 3, 2, 1}", state.getOut().toString());
         assertEquals(new IntValue(0), state.getSymTable().lookup("v"));
     }
 
     @Test
-    void theStackIsEmptyWhenTheLoopEnds() throws MyException {
+    void theStackIsEmptyWhenTheLoopEnds() throws Exception {
         assertTrue(runCountdown(3).getExeStack().isEmpty());
     }
 
     @Test
-    void aLoopCanBeNestedInsideAnIf() throws MyException {
+    void aLoopCanBeNestedInsideAnIf() throws Exception {
         IStmt loop = new WhileStmt(new RelationalExp(RelOp.LT, v(), num(3)),
                 new AssignStmt("v", new ArithExp(ArithOp.ADD, v(), num(1))));
         IStmt program = new CompStmt(new VarDeclStmt("v", new IntType()),
