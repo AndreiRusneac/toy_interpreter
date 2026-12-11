@@ -21,7 +21,8 @@ public class Controller {
             throw new StatementException("execution stack is empty");
         }
         IStmt crtStmt = stack.pop();
-        return crtStmt.execute(state);
+        crtStmt.execute(state);     // no statement creates a thread yet: the result is always empty
+        return state;
     }
 
     public void allStep() throws MyException {
