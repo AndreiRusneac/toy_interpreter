@@ -316,6 +316,43 @@ class ControllerTest {
     }
 
     @Test
+    void example11GivesTheResultOfTheSpecification() throws Exception {
+        PrgState main = PrgState.of(Examples.EX11);
+        var repo = new Repository(main, log().toString());
+        new Controller(repo, false).allStep();
+
+        assertEquals(java.util.List.of(10, 30, 30, 32), sortedInts(main));          // Out {10, 30, 32, 30}
+        assertEquals("{1 -> 30}", main.getHeap().toString());
+        assertEquals(new IntValue(10), main.getSymTable().lookup("v"));
+        assertEquals(new RefValue(1, new IntType()), main.getSymTable().lookup("a"));
+        assertTrue(main.getExeStack().isEmpty());
+
+        PrgState child = repo.getPrgList().stream().filter(p -> p != main).findFirst().orElseThrow();
+        assertEquals(new IntValue(32), child.getSymTable().lookup("v"));
+        assertEquals(new RefValue(1, new IntType()), child.getSymTable().lookup("a"));
+        assertTrue(child.getExeStack().isEmpty());
+        assertSame(main.getHeap(), child.getHeap());
+        assertSame(main.getOut(), child.getOut());
+    }
+
+    @Test
+    void theLogOfExample11ShowsTheStatesOfBothThreads() throws Exception {
+        PrgState main = PrgState.of(Examples.EX11);
+        var repo = new Repository(main, log().toString());
+        new Controller(repo, false).allStep();
+        PrgState child = repo.getPrgList().stream().filter(p -> p != main).findFirst().orElseThrow();
+
+        String log = Files.readString(log());
+        assertTrue(log.contains("Id: " + main.getId() + "\nExeStack:"));
+        assertTrue(log.contains("Id: " + child.getId() + "\nExeStack:"));
+        assertTrue(log.indexOf("Id: " + main.getId() + "\n") < log.indexOf("Id: " + child.getId() + "\n"),
+                "the child appears only after the main thread has forked it");
+        // right after the fork the child has only the forked statement, and the heap holds the location
+        assertTrue(log.contains("Id: " + child.getId() + "\nExeStack:\n(wH(a, 30); (v = 32; (print(v); print(rH(a)))))\n"
+                + "SymTable:\n"));
+    }
+
+    @Test
     void aThreadForkedInARoundStartsInTheNextRound() throws Exception {
         // main: fork(print(1)); print(2)   -- the fork step itself must not run the child
         PrgState main = PrgState.of(new CompStmt(new ForkStmt(new PrintStmt(num(1))), new NopStmt()));

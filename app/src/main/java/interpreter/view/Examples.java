@@ -10,6 +10,7 @@ import interpreter.model.exp.VarExp;
 import interpreter.model.stmt.AssignStmt;
 import interpreter.model.stmt.CloseRFileStmt;
 import interpreter.model.stmt.CompStmt;
+import interpreter.model.stmt.ForkStmt;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.stmt.IfStmt;
 import interpreter.model.stmt.NewStmt;
@@ -150,4 +151,21 @@ public final class Examples {
                     new CompStmt(new PrintStmt(new VarExp("v")),
                             new AssignStmt("v", new ArithExp(ArithOp.SUB, new VarExp("v"), num(1))))),
             new PrintStmt(new VarExp("v")));
+
+    // Ex11: int v; Ref int a; v = 10; new(a, 22);
+    //       fork(wH(a, 30); v = 32; print(v); print(rH(a)));
+    //       print(v); print(rH(a))
+    // Out {10, 30, 32, 30}; heap {1 -> 30}; the main thread ends with v = 10, the child with v = 32.
+    public static final IStmt EX11 = seq(
+            new VarDeclStmt("v", new IntType()),
+            new VarDeclStmt("a", REF_INT),
+            new AssignStmt("v", num(10)),
+            new NewStmt("a", num(22)),
+            new ForkStmt(seq(
+                    new WriteHeapStmt("a", num(30)),
+                    new AssignStmt("v", num(32)),
+                    new PrintStmt(new VarExp("v")),
+                    new PrintStmt(new ReadHeapExp(new VarExp("a"))))),
+            new PrintStmt(new VarExp("v")),
+            new PrintStmt(new ReadHeapExp(new VarExp("a"))));
 }
