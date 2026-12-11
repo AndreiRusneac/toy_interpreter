@@ -139,7 +139,7 @@ class ControllerTest {
         controller.allStep();
 
         var ex = assertThrows(StatementException.class, () -> controller.oneStep(state));
-        assertEquals("execution stack is empty", ex.getMessage());
+        assertEquals("program state stack is empty", ex.getMessage());
     }
 
     @Test

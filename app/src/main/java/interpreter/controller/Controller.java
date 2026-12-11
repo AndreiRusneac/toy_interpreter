@@ -1,9 +1,7 @@
 package interpreter.controller;
 
 import interpreter.exceptions.MyException;
-import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
-import interpreter.model.stmt.IStmt;
 import interpreter.repository.IRepository;
 
 public class Controller {
@@ -16,12 +14,7 @@ public class Controller {
     }
 
     public PrgState oneStep(PrgState state) throws MyException {
-        var stack = state.getExeStack();
-        if (stack.isEmpty()) {
-            throw new StatementException("execution stack is empty");
-        }
-        IStmt crtStmt = stack.pop();
-        crtStmt.execute(state);     // no statement creates a thread yet: the result is always empty
+        state.oneStep();            // no statement creates a thread yet: the result is always empty
         return state;
     }
 

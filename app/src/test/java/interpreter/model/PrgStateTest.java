@@ -1,12 +1,21 @@
 package interpreter.model;
 
 import interpreter.exceptions.ADTException;
+import interpreter.exceptions.MyException;
+import interpreter.exceptions.StatementException;
+import interpreter.model.stmt.CompStmt;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.stmt.NopStmt;
+import interpreter.model.stmt.PrintStmt;
+import interpreter.model.exp.ValueExp;
 import interpreter.model.type.IntType;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.RefValue;
 import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -57,5 +66,61 @@ class PrgStateTest {
         PrgState state = PrgState.of(new NopStmt());
         state.getHeap().allocate(new IntValue(20));
         assertTrue(state.toString().endsWith("Heap:      {1 -> 20}"));
+    }
+
+    // ---------- A5: a program state is a thread ----------
+
+    @Test
+    void everyStateGetsADistinctId() {
+        PrgState a = PrgState.of(new NopStmt());
+        PrgState b = PrgState.of(new NopStmt());
+        assertNotEquals(a.getId(), b.getId());
+    }
+
+    @Test
+    void idsAreDistinctEvenWhenStatesAreCreatedAtTheSameTime() throws Exception {
+        int n = 2_000;
+        Set<Integer> ids = ConcurrentHashMap.newKeySet();
+        try (var executor = Executors.newFixedThreadPool(8)) {
+            for (int i = 0; i < n; i++) {
+                executor.submit(() -> ids.add(PrgState.of(new NopStmt()).getId()));
+            }
+        }                                                   // waits for all the tasks
+        assertEquals(n, ids.size(), "two states got the same id");
+    }
+
+    @Test
+    void aStateWithAProgramOnTheStackIsNotCompleted() {
+        assertTrue(PrgState.of(new NopStmt()).isNotCompleted());
+    }
+
+    @Test
+    void aStateWithAnEmptyStackIsCompleted() throws MyException {
+        PrgState state = PrgState.of(new NopStmt());
+        state.oneStep();
+        assertFalse(state.isNotCompleted());
+    }
+
+    @Test
+    void oneStepExecutesExactlyOneStatement() throws MyException {
+        PrgState state = PrgState.of(new CompStmt(new NopStmt(), new PrintStmt(new ValueExp(new IntValue(1)))));
+        assertTrue(state.oneStep().isEmpty());              // popped the compound, pushed its two parts
+        assertEquals(2, state.getExeStack().toList().size());
+        assertEquals(0, state.getOut().size(), "the print has not run yet");
+    }
+
+    @Test
+    void oneStepOnAnEmptyStackThrows() throws MyException {
+        PrgState state = PrgState.of(new NopStmt());
+        state.oneStep();
+        var ex = assertThrows(StatementException.class, state::oneStep);
+        assertEquals("program state stack is empty", ex.getMessage());
+    }
+
+    @Test
+    void theIdIsTheFirstLineOfTheLogStringAndOfTheConsoleString() {
+        PrgState state = PrgState.of(new NopStmt());
+        assertTrue(state.toLogString().startsWith("Id: " + state.getId() + "\nExeStack:\n"));
+        assertTrue(state.toString().startsWith("Id:        " + state.getId() + "\nExeStack:  "));
     }
 }

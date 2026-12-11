@@ -25,8 +25,9 @@ class RepositoryTest {
     @Test
     void logWritesTheStateInTheLogFormat() throws Exception {
         Path log = dir.resolve("log.txt");
-        new Repository(PrgState.of(new NopStmt()), log.toString()).logPrgStateExec();
-        assertEquals("ExeStack:\nnop\nSymTable:\nOut:\nFileTable:\nHeap:\n\n", Files.readString(log));
+        PrgState state = PrgState.of(new NopStmt());
+        new Repository(state, log.toString()).logPrgStateExec();
+        assertEquals("Id: " + state.getId() + "\nExeStack:\nnop\nSymTable:\nOut:\nFileTable:\nHeap:\n\n", Files.readString(log));
     }
 
     @Test
