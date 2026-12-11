@@ -69,4 +69,39 @@ class MyDictionaryTest {
         dict.put("a", 1);
         assertThrows(UnsupportedOperationException.class, () -> dict.toMap().put("b", 2));
     }
+
+    @Test
+    void copyHasTheSameEntries() throws ADTException {
+        IDictionary<String, Integer> d = new MyDictionary<>();
+        d.put("a", 1);
+        d.put("b", 2);
+        assertEquals(d.toMap(), d.copy().toMap());
+    }
+
+    @Test
+    void copyIsANewObject() {
+        IDictionary<String, Integer> d = new MyDictionary<>();
+        assertNotSame(d, d.copy());
+    }
+
+    @Test
+    void changingTheCopyDoesNotChangeTheOriginal() throws ADTException {
+        IDictionary<String, Integer> d = new MyDictionary<>();
+        d.put("a", 1);
+        IDictionary<String, Integer> copy = d.copy();
+        copy.update("a", 99);
+        copy.put("b", 2);
+        assertEquals(1, d.lookup("a"));
+        assertFalse(d.isDefined("b"));
+    }
+
+    @Test
+    void changingTheOriginalDoesNotChangeTheCopy() throws ADTException {
+        IDictionary<String, Integer> d = new MyDictionary<>();
+        d.put("a", 1);
+        IDictionary<String, Integer> copy = d.copy();
+        d.update("a", 99);
+        d.remove("a");
+        assertEquals(1, copy.lookup("a"));
+    }
 }
